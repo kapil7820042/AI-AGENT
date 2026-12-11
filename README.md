@@ -1,127 +1,105 @@
-# AI-AGENT
-Simple ReAct-style AI agent built from scratch using OpenAI function calling (sabse clean aur exact) Educational Python AI agent with ReAct loop + demo tools (time &amp; calculator) (learning wala feel deta hai, portfolio ke liye accha) Basic autonomous AI agent in Python using OpenAI tools and thought-action loop
-# agent_from_scratch.py
-import os
-import json
-from openai import OpenAI
-from datetime import datetime
+# AI Agent — Python Tool-Calling Demo
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+A small educational AI agent built with Python and the OpenAI API. It demonstrates a simple tool-calling loop with two allow-listed tools:
 
-# ------------------ Tools ------------------
-def get_current_time(city: str = "current") -> str:
-    """Returns current time in a city or 'now'"""
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S IST")
-    return f"Current time: {now} (timezone aware)"
+- **Current time** — returns the time for an IANA timezone (defaults to `Asia/Kolkata`).
+- **Multiply** — multiplies two numbers.
 
-def multiply(a: float, b: float) -> float:
-    """Multiplies two numbers"""
-    return a * b
+This is a learning project, not a production autonomous agent.
 
-tools = {
-    "get_current_time": get_current_time,
-    "multiply": multiply
-}
+## Features
 
-# Tool schema for OpenAI function calling
-tools_schema = [
-    {
-        "type": "function",
-        "function": {
-            "name": "get_current_time",
-            "description": "Get current time anywhere or now",
-            "parameters": {
-                "type": "object",
-                "properties": {"city": {"type": "string", "default": "current"}},
-                "required": []
-            }
-        }
-    },
-    {
-        "type": "function",
-        "function": {
-            "name": "multiply",
-            "description": "Multiply two numbers",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "a": {"type": "number"},
-                    "b": {"type": "number"}
-                },
-                "required": ["a", "b"]
-            }
-        }
-    }
-]
+- OpenAI Chat Completions tool calling
+- Small, explicit tool allow-list
+- Environment-based API key configuration
+- Timezone-aware date and time
+- Basic input and tool error handling
+- Configurable model through an environment variable
 
-SYSTEM_PROMPT = """You are a helpful reasoning agent.
-Use this format for internal thinking:
+## Requirements
 
-Thought: [your step-by-step reasoning]
-Action: [tool name]
-Action Input: {"param": value}
-OR
-Final Answer: [the final answer to user]
+- Python 3.10+
+- An OpenAI API key
+- Internet connection
 
-You have these tools: get_current_time, multiply
-Always think step-by-step before acting.
-"""
+## Setup
 
-def run_agent(query: str, max_steps=12):
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": query}
-    ]
+1. Clone the repository:
 
-    for step in range(max_steps):
-        print(f"\nStep {step+1}")
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",  # or gpt-4o, claude-3-5-sonnet, etc.
-            messages=messages,
-            tools=tools_schema,
-            tool_choice="auto",
-            temperature=0.3
-        )
+   ```bash
+   git clone https://github.com/kapil7820042/AI-AGENT.git
+   cd AI-AGENT
+   ```
 
-        msg = response.choices[0].message
-        messages.append(msg)
+2. Create and activate a virtual environment:
 
-        if msg.tool_calls:
-            for tool_call in msg.tool_calls:
-                func_name = tool_call.function.name
-                args = json.loads(tool_call.function.arguments)
+   ```bash
+   python -m venv .venv
+   ```
 
-                print(f"→ Calling {func_name}({args})")
+   Windows:
 
-                if func_name in tools:
-                    result = tools[func_name](**args)
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "name": func_name,
-                        "content": str(result)
-                    })
-                else:
-                    messages.append({
-                        "role": "tool",
-                        "tool_call_id": tool_call.id,
-                        "content": "Tool not found"
-                    })
+   ```powershell
+   .venv\Scripts\Activate.ps1
+   ```
 
-        elif "Final Answer:" in msg.content:
-            answer = msg.content.split("Final Answer:")[-1].strip()
-            print("\nFinal Answer:", answer)
-            return answer
+   macOS / Linux:
 
-        else:
-            print("→", msg.content)
+   ```bash
+   source .venv/bin/activate
+   ```
 
-    print("→ Max steps reached. Last thought:", messages[-1].content)
-    return None
+3. Install dependencies:
 
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-if __name__ == "__main__":
-    # Example queries to try:
-    run_agent("What time is it in India right now?")
-    # run_agent("What is 17.8 × 42.1?")
-    # run_agent("What's the time now and then multiply 15 by 4?")
+4. Create a `.env` file based on `.env.example` and add your API key:
+
+   ```env
+   OPENAI_API_KEY=your_api_key_here
+   OPENAI_MODEL=gpt-4o-mini
+   ```
+
+5. Start the agent:
+
+   ```bash
+   python agent_from_scratch.py
+   ```
+
+## Example prompts
+
+- `What time is it in Asia/Kolkata?`
+- `What is 17.8 multiplied by 42.1?`
+
+## Project structure
+
+```text
+AI-AGENT/
+├── agent_from_scratch.py  # Agent and tool implementations
+├── requirements.txt       # Python dependencies
+├── .env.example           # Environment variable template
+├── .gitignore
+└── README.md
+```
+
+## Security notes
+
+- Never commit your real `.env` file or API key.
+- Rotate an API key immediately if it is accidentally exposed.
+- The agent can call only the tools registered in `AVAILABLE_TOOLS`.
+- Review and test changes before using this as the basis for a larger application.
+
+## Learning roadmap
+
+1. Add unit tests for each tool.
+2. Add structured logging and clearer error messages.
+3. Add more tools only when their inputs and permissions are well defined.
+4. Build a small user interface after the command-line version is stable.
+
+## Author
+
+**Kapil Khokhar** — learning Python, AI, and practical software development.
+
+[GitHub profile](https://github.com/kapil7820042)
